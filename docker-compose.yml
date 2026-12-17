@@ -1,0 +1,49 @@
+services:
+  gateway:
+    build: .
+    container_name: secure-llm-gateway-api
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_PATH=/app/data/gateway.db
+      - LLM_MODE=${LLM_MODE:-auto}
+      - LOCAL_LLM_BASE_URL=${LOCAL_LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      - LOCAL_LLM_MODEL=${LOCAL_LLM_MODEL:-qwen2.5:7b-instruct}
+      - CLOUD_LLM_BASE_URL=${CLOUD_LLM_BASE_URL:-https://api.openai.com/v1}
+      - CLOUD_LLM_API_KEY=${CLOUD_LLM_API_KEY:-}
+      - CLOUD_LLM_MODEL=${CLOUD_LLM_MODEL:-gpt-4o-mini}
+      - DEFAULT_RATE_LIMIT_PER_MIN=${DEFAULT_RATE_LIMIT_PER_MIN:-20}
+      - DEFAULT_DAILY_BUDGET_USD=${DEFAULT_DAILY_BUDGET_USD:-5.0}
+      - BLOCK_CRITICAL_PII_TO_CLOUD=${BLOCK_CRITICAL_PII_TO_CLOUD:-true}
+    volumes:
+      - gateway_data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  ui:
+    build: .
+    container_name: secure-llm-gateway-ui
+    command:
+      [
+        "streamlit",
+        "run",
+        "ui/app.py",
+        "--server.port=8501",
+        "--server.address=0.0.0.0",
+        "--server.headless=true"
+      ]
+    ports:
+      - "8501:8501"
+    environment:
+      - API_BASE_URL=http://gateway:8000
+    depends_on:
+      gateway:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  gateway_data:
