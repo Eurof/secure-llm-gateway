@@ -4,6 +4,8 @@
 
 Enterprise AI security proxy and DLP guardrail layer sitting between corporate users and local or cloud Large Language Models.
 
+![Secure LLM Gateway Demo](assets/demo.png)
+
 ## Architecture
 
 ```text
